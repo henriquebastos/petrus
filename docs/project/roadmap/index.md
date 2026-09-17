@@ -11,6 +11,7 @@ using an older milestone as evidence of current support.
 | Developer experience and the remaining live-understanding work | [CV20: Approachable Petrus](cv20-approachable-petrus/index.md) |
 | Execution work beyond the qualified hermetic, single-host routes | [CV10: Composable execution](cv10-composable-execution/index.md) |
 | Documentation coherence, terminology, and architecture review | [ES-062](../exploration/es-062-consolidation-and-coherence-baseline/index.md), an exploration rather than a delivery commitment |
+| Minimal computation calculus that compiles to Petrus nets | [ES-063](../exploration/es-063-minimal-computation-calculus-over-petri-nets/index.md), an exploration that may supply CV20.DS2 evidence |
 
 CV20's direct-marking timeline foundation is complete. The remaining DS3 work
 is application-bound targeted simulation and live correlation, as recorded in
