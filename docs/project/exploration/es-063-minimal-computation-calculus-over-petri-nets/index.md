@@ -75,6 +75,25 @@ Rules carried from the research prompt and the local contract:
 - Track generated net size in every report; the hosted simulation profile
   caps places and transitions at 128.
 
+## 2a Standing lens: three jobs in one handler
+
+S0 and the Navigator's reading of `ci.py` set the lens every session applies.
+A Hamsterdan handler today does three jobs at once:
+
+1. **business logic** — the fold the programmer must write (freshness compare,
+   which fact to emit); must remain a plain, testable function;
+2. **shape adaptation** — unpacking bound tokens and packing results into
+   places (`values`, `route`); mechanical, to be generated;
+3. **routing that stands in for topology** — `if` branches returning the
+   state unchanged ("not the exact head", "older evidence"); the marking
+   could carry this.
+
+Hypothesis: the compiler generates job 2 entirely, moves as much of job 3 as
+possible into places, arcs, colors, and guards, and leaves the programmer job 1
+as ordinary functions whose purity or effectfulness is declared in the source
+(pure lowers to a `Handler`, effect to an `ActivityHandler`). The residue of
+job 3 that cannot become topology is what each session must name.
+
 ## 3 Seed example
 
 The Hamsterdan CI loop (`readiness/net_v5/ci.py` at the pinned commit) owns a
