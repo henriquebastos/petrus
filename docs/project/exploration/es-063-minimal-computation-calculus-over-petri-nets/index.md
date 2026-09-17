@@ -89,7 +89,7 @@ this story, is the full nine-loop `net_v5` expressed as short readable code.
 
 | # | CI-loop slice | Language increment | Question | Hypothesis attacked | Status |
 | --- | --- | --- | --- | --- | --- |
-| S0 | `heads → admit → state` as a bare net, black tokens | `L0`: none; read the machine | Semantics, policy, durable, derived; shared harness | orientation | Planned |
+| S0 | `heads → admit → state` as a bare net, black tokens | `L0`: none; read the machine | Semantics, policy, durable, derived; shared harness | orientation | Done: [report](experiments/s0-the-machine/report.md) |
 | S1 | "run observed after head admitted", no data | `L1`: named steps and dependencies | Is sequencing a primitive or a dependency edge? | "Data dependencies are control flow" | Planned |
 | S2 | `RunWork` arrives; verdict emitted | `L2`: typed values, multi-output | Is a record one fact or several? Is projection computation? | "Projection is compiler adaptation" | Planned |
 | S3 | Two heads in flight; a run binds to its head | `L3`: bindings, same type twice, read vs consume | What identifies a value? | "Binding, not type, wires the graph" | Planned |
@@ -134,4 +134,8 @@ es-063-minimal-computation-calculus-over-petri-nets/
 ## 7 Log
 
 - 2026-09-17: Story opened. Plan agreed with the Navigator in the vault
-  conduit. S0 next.
+  conduit.
+- 2026-09-17: S0 done. Three observations: a transition's production is a
+  handler decision, not topology; the hosted simulation profile cannot run a
+  join or a handler, so the Engine doors and the DST kit are the
+  deterministic side; waiting is marking. Harness established.

@@ -1,0 +1,11 @@
+digraph "impetus" {
+  graph [bgcolor="#0d1117", fontcolor="#e6edf3", fontname="Helvetica", label="s0", labelloc="t", nodesep="0.6", pad="0.25", rankdir="TB", ranksep="1.0"];
+  node [fontcolor="#e6edf3", fontname="Helvetica"];
+  edge [fontcolor="#8b949e", fontname="Helvetica", fontsize="10"];
+  "p0" [color="#58a6ff", fillcolor="#1f6feb", label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD><B><FONT COLOR="#e6edf3" POINT-SIZE="14">heads</FONT></B></TD></TR><TR><TD><FONT COLOR="#8b949e" POINT-SIZE="9">1 token</FONT></TD></TR></TABLE>>, shape="ellipse", style="filled", tooltip="heads"];
+  "p1" [color="#58a6ff", fillcolor="#1f6feb", label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD><B><FONT COLOR="#e6edf3" POINT-SIZE="14">state</FONT></B></TD></TR><TR><TD><FONT COLOR="#8b949e" POINT-SIZE="9">1 token</FONT></TD></TR></TABLE>>, shape="ellipse", style="filled", tooltip="state"];
+  "t0" [color="#d29922", fillcolor="#161b22", label=<<TABLE BORDER="0" CELLBORDER="0" CELLPADDING="1"><TR><TD><B><FONT COLOR="#e6edf3" POINT-SIZE="14">admit_head</FONT></B></TD></TR><TR><TD><FONT COLOR="#8b949e" POINT-SIZE="9">handler: _admit_head</FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", tooltip="admit_head\nhandler: _admit_head (anonymous declaration)"];
+  "p0" -> "t0" [arrowhead="normal", color="#8b949e", style="solid", tooltip="heads -> admit_head"];
+  "p1" -> "t0" [arrowhead="normal", color="#8b949e", style="solid", tooltip="state -> admit_head"];
+  "t0" -> "p1" [arrowhead="normal", color="#8b949e", style="solid", tooltip="admit_head -> state"];
+}

@@ -1,0 +1,9 @@
+{"instance": "s0-simulation", "instant": 0, "name": "s0", "record": "InstanceCreated", "schema": 5}
+{"entries": [], "instant": 0, "place": "heads", "record": "TokensInitialized", "schema": 5, "scope": null, "tokens": [{"color": null, "data": null}]}
+{"entries": [], "instant": 0, "place": "state", "record": "TokensInitialized", "schema": 5, "scope": null, "tokens": [{"color": null, "data": null}]}
+{"instant": 0, "occurrence": 1, "record": "CandidateSelected", "schema": 5, "transition": "admit_head"}
+{"instant": 0, "occurrence": 1, "record": "FiringBegun", "schema": 5, "scope": null, "transition": "admit_head"}
+{"entries": [], "instant": 0, "occurrence": 1, "place": "heads", "record": "TokensConsumed", "schema": 5, "scope": null, "tokens": [{"color": null, "data": null}]}
+{"entries": [], "instant": 0, "occurrence": 1, "place": "state", "record": "TokensConsumed", "schema": 5, "scope": null, "tokens": [{"color": null, "data": null}]}
+{"entries": [], "instant": 0, "occurrence": 1, "place": "state", "record": "TokensProduced", "schema": 5, "scope": null, "tokens": [{"color": null, "data": null}]}
+{"instant": 0, "occurrence": 1, "record": "FiringCompleted", "schema": 5, "transition": "admit_head"}
