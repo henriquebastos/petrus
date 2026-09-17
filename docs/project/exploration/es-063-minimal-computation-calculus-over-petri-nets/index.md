@@ -135,7 +135,8 @@ es-063-minimal-computation-calculus-over-petri-nets/
 
 - 2026-09-17: Story opened. Plan agreed with the Navigator in the vault
   conduit.
-- 2026-09-17: S0 done. Three observations: a transition's production is a
-  handler decision, not topology; the hosted simulation profile cannot run a
+- 2026-09-17: S0 done. Three observations: a transition's production lives in
+  the handler by Petrus design, so a source function lowers to arcs plus a
+  generated handler; the hosted simulation profile cannot run a
   join or a handler, so the Engine doors and the DST kit are the
   deterministic side; waiting is marking. Harness established.

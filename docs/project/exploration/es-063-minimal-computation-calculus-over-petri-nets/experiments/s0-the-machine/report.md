@@ -57,10 +57,14 @@ the handler's decision as soon as a transition has more than one input.
 Hamsterdan's `_admit_head` exists for this reason. Test:
 `test_observation_1_passthrough_duplicates_the_baton`.
 
-Consequence for the language: "absorb this input, return that one" must be
-expressible in the source. Whether it is a primitive, a compiler rule (colors
-on output arcs would route by color and drop the rest), or a handler
-convention is a question for S2 when values and colors arrive.
+Navigator ruling (2026-09-17): this is Petrus's design, not a defect. The
+handler is the transition function; its result is propagated through the
+output arcs by admission (`complete_firing`), and output-arc weight plays no
+part in production. Classical place/transition nets put the count on the
+output arc weight and CPN puts the choice in the arc expression; Petrus puts
+both in the handler. Consequence for the compiler only: a source function
+`(Head, State) -> State` lowers to arcs **and** a generated handler. The
+output shape of the source becomes the generated handler.
 
 ### 4b The hosted simulation profile cannot run S0
 
@@ -81,9 +85,10 @@ record or token says "pending". Test:
 
 ### 4d Instants are 0 in both runs
 
-The kernel default clock is simulated. A world deployment supplies a wall
-clock adapter. For this story "world run" means durable on-disk History and
-real Dispatch, not wall-clock time, until a session needs time.
+The Engine's default `Clock` is `SimulatedClock`; a deployment injects a
+wall-clock adapter. S0 has no timers and no effects, so the two runs agree at
+`instant = 0` and the two-sides rule holds. From S7 (time) the world run
+injects a real clock.
 
 ## 5 Verification
 
@@ -115,6 +120,6 @@ seed of S2.
 
 ## 8 Ledger and counterexamples
 
-- Ledger: `handler` recorded as the place where "what a firing produces"
-  lives today (class `compiler?` open; decided in S2).
+- Ledger: `transition handler` recorded as the lowering target for a source
+  function's output shape (class `compiler`).
 - Counterexamples: #1, passthrough with two inputs duplicates the baton.
