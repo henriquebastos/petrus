@@ -1,0 +1,37 @@
+@startuml conversation-states
+title Pi Durable conversation and run (spec 1, 6, 8.3, 8.7)
+state Idle
+state Busy {
+  state "run: turn 1" as T1
+  state "tool round" as TR
+  state "run: turn n" as TN
+  [*] --> T1 : input admitted (pi.user entry)
+  T1 --> TR : model calls tools (ToolTask per call)
+  T1 --> [*] : final answer without tools
+  TN --> TR : more tool calls
+  TR --> TN : tool results; turn boundary:\nqueued steers and resets placed here
+  TN --> [*] : final answer; follow-ups placed,\nnext run starts
+}
+[*] --> Idle : createConversation | fork(entryId)
+Idle --> Busy : submit(input)
+Busy --> Idle : run answers, inbox empty
+Busy --> Idle : reset placed at a boundary ends the run;\nor abort(): run ends, owned tasks aborted
+note right of Idle
+  Stays Idle:
+  - submit(write), inbox empty: appended at once
+  - reset(handoff): new context head; entries stay
+  - compact(): summary entry is the new head marker (8.7)
+  pi.provider: UUIDv7 provider session id; survives
+  reopen, reset, compaction, model changes; a fork
+  or child receives a fresh one.
+end note
+note right of Busy
+  Stays Busy:
+  - submit while busy -> pi.inbox: followUp (default),
+    steer (next boundary), reject (ConversationBusy)
+  - submit(write of kind and data only): appended at once,
+    display-only; a write with model waits for a boundary
+  - compact(): does not make the conversation busy;
+    summary placed at the next boundary
+end note
+@enduml

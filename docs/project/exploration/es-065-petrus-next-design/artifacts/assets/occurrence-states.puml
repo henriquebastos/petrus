@@ -1,0 +1,21 @@
+@startuml occurrence-states
+title State S1: one occurrence (a transition firing), as recorded in the occurrence annotations
+[*] --> Fired : step commit: tokens consumed, firing task created\n(occurrence id in its input), occurrence annotation appended
+Fired --> Completed : firing task terminal: completed
+Fired --> Failed : firing task terminal: failed | faulted
+Fired --> Aborted : abort mark; late completion rejected
+Completed --> Projected : next step projects the staged outcome
+note on link
+  Close-before-project: the terminal record exists
+  before any produced token. A crash between
+  Completed and Projected reruns the step from the
+  staged outcome; the handler does not rerun.
+end note
+Completed --> Lost : instance aborted before the next step
+Failed --> Projected : next step: declared failure variant
+Failed --> Lost : instance aborted before the next step
+Aborted --> Projected : firing-level abort, policy restore:\nnext step produces the tokens back
+Aborted --> Lost : policy lose or undeclared,\nor instance aborted
+Projected --> [*]
+Lost --> [*]
+@enduml

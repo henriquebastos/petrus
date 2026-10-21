@@ -1,0 +1,4 @@
+npm ci --ignore-scripts --no-audit --no-fund (tail):
+
+added 331 packages in 4s
+exit=0

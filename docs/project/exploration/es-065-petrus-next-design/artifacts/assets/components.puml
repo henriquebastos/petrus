@@ -1,0 +1,65 @@
+@startuml components
+title Pi Durable anatomy: parts and who calls whom (README; spec sections in parentheses)
+skinparam componentStyle rectangle
+skinparam ArrowFontSize 12
+
+package "Host (opens the Harness)" as HOST {
+  [Harness.open(storage, options)\noptions: registry, settings, models, env,\nnow, setTimer, onWake, conversationCreated,\ntelemetry, onReport] as OPTS
+}
+
+package "pi-durable" {
+  package "Harness (spec 2.2)" as HARN {
+    [Harness\nopen, resume, createConversation,\nsubmission, abortTask, waitForTask] as H
+    [Conversation\nsubmit, write, reset, fork, abort,\ncompact, entries, watch, viewState] as CONV
+    [Task scheduler (spec 5.4, 5.6)\npending, running, waiting, sleeping,\ncompleting, terminal (ready, blocked = views);\nownership tree; abort bottom-up; sleepUntil] as SCHED
+    [Registry (spec 7.1)\nbuilt-in GenerationTask, ToolTask,\nCompactionTask + extension tasks] as REG
+    [Inbox (spec 6)\npi.inbox document; followUp,\nsteer, reject; turn boundaries] as INBOX
+    [Context (spec 2.1)\nentries -> model messages;\nhead markers, compaction (spec 8.7)] as CTX
+  }
+  package "Extension (spec 7)" as EXT {
+    [defineExtension\ntools (spec 7.3), sections (spec 7.4),\nhooks (spec 7.2), tasks (spec 5.1)] as E
+    [Code mode (spec 7.6)\npi-codemode sandbox,\ntools injected] as CM
+  }
+  package "Session (spec 1, 4)" as SESS {
+    [Session\none mutation line; commit is atomic\nacross entries, documents, tasks,\nsubmissions (spec invariant 1)] as SESSION
+    [Documents (spec 3)\ndefineDoc; Chord operations + bases;\nhistory latest | rewindable;\nfork initial | current | asOf] as DOC
+    [Tx\ntx.doc(), append, createTask,\nsubmit; drafts revoked on settle] as TX
+  }
+  package "Storage contract (spec 10)" as STOR {
+    [interface Storage\ncommit(writes) -> Seq; mintId;\nkeyed lookups; cursor scans] as S
+    [MemoryStorage (spec 11.1)] as MEM
+    [SqliteStorage (spec 11.2)] as SQL
+    [JSONL journal (spec 11.3)] as JSONL
+  }
+}
+
+package "upstream siblings" as SIB {
+  [pi-ai\nmodels, streaming] as AI
+  [chord\nreplicated document ops] as CHORD
+  [pi-codemode] as PCM
+  [pi-telemetry] as TEL
+}
+
+OPTS --> H : Harness.open(storage, options)
+H --> SESSION : opens one
+H --> SCHED : starts on resume()
+H --> CONV : creates, forks
+CONV --> INBOX : submit while busy
+CONV --> CTX : build context
+SCHED --> REG : resolve task kind by name
+REG -down-> E : extension tasks, tools
+SCHED --> TX : run phase -> commit
+INBOX -down-> DOC : pi.inbox
+CTX -down-> DOC : pi.live, pi.provider
+E -down-> CM : codemode tool
+SESSION --> TX : serializes
+TX --> DOC : drafts
+SESSION --> S : commit(writes) -> Seq
+S <|-- MEM
+S <|-- SQL
+S <|-- JSONL
+DOC --> CHORD
+REG -down-> AI : GenerationTask (pi-ai)
+CM --> PCM
+SESSION --> TEL : spans
+@enduml

@@ -1,0 +1,154 @@
+
+=== scenario kill-at=effect storage=jsonl dir=/var/folders/x6/_8hmv5gs7gj56m_jx1jyjtbw0000gq/T/es064-p2-effect-0uNM1s
+    | child pid=98909 started scheduler 8, killAt=effect
+    |   [2026-10-21T00:32:48.207Z] scheduler step task=8 restarts=0
+    |   [2026-10-21T00:32:48.216Z] run fork#1 (deterministic) task=9 restarts=0
+    |   [2026-10-21T00:32:48.223Z] scheduler project task=8 restarts=0 firings=9
+    |   [2026-10-21T00:32:48.228Z] scheduler step task=8 restarts=0
+    |   [2026-10-21T00:32:48.238Z] run work_a#2 (effect) task=10 restarts=0
+    |   [2026-10-21T00:32:48.238Z] external effect done for work_a#2
+    |   [2026-10-21T00:32:48.238Z] stalling at effect; waiting for SIGKILL
+    |   [2026-10-21T00:32:48.238Z] run work_b#3 (deterministic) task=11 restarts=0
+  parent sent SIGKILL (true) 8 ms after the marker; child exit={"code":null,"signal":"SIGKILL"}
+  ok: the first child died by SIGKILL
+  external effects before resume: 1
+    | child pid=98916 resuming scheduler 8; scheduler state before resume: {"status":"waiting","checkpoint":{"phase":"project","firings":[10,11]},"on":[10,11],"policy":"allSettled"} restarts=undefined
+    |   transition 10 before resume: {"status":"pending","checkpoint":{"phase":"run"}} restarts=1
+    |   [2026-10-21T00:32:48.512Z] run work_a#2 (effect) task=10 restarts=1
+    |   [2026-10-21T00:32:48.513Z] external effect done for work_a#2
+    |   [2026-10-21T00:32:48.517Z] completion committed for work_a#2
+    |   [2026-10-21T00:32:48.521Z] scheduler project task=8 restarts=0 firings=10,11
+    |   [2026-10-21T00:32:48.528Z] scheduler step task=8 restarts=0
+    |   [2026-10-21T00:32:48.542Z] run join#4 (deterministic) task=12 restarts=0
+    |   [2026-10-21T00:32:48.551Z] scheduler project task=8 restarts=0 firings=12
+    |   [2026-10-21T00:32:48.555Z] scheduler step task=8 restarts=0
+    | resume child wrote resume-summary.json
+  ok: the resume child exited 0 (observed {"code":0,"signal":null})
+  external effects after resume: 2
+    work_a#2 task=10 at=1792542768238
+    work_a#2 task=10 at=1792542768513
+  reports: []
+  marking log after resume:
+    initial marking start=1
+    fire fork#1 consume=[start] task=9
+    project fork#1 produce={"a":1,"b":1}
+    fire work_a#2 consume=[a] task=10
+    fire work_b#3 consume=[b] task=11
+    project work_a#2 produce={"a_done":1}
+    project work_b#3 produce={"b_done":1}
+    fire join#4 consume=[a_done,b_done] task=12
+    project join#4 produce={"done":1}
+    quiescent
+  ok: scheduler completed after resume
+  ok: final marking is done=1
+  ok: four firings in total; the restart created no extra firing
+  ok: nothing left in flight
+  ok: no live transition task after resume
+  ok: the effect ran once before the kill
+  ok: the effect ran AGAIN after resume: at-least-once, duplicated external effect counted = 1
+  ok: work_a was running at the kill; after reopen it is pending with restarts=1 (observed {"id":10,"state":{"status":"pending","checkpoint":{"phase":"run"}},"restarts":1})
+  ok: the scheduler was waiting on its firings at the kill and stays waiting
+  ok: the marking log holds one work_a firing: consumption was not repeated
+
+=== scenario kill-at=projection storage=jsonl dir=/var/folders/x6/_8hmv5gs7gj56m_jx1jyjtbw0000gq/T/es064-p2-projection-0nyF2P
+    | child pid=98922 started scheduler 8, killAt=projection
+    |   [2026-10-21T00:32:48.955Z] scheduler step task=8 restarts=0
+    |   [2026-10-21T00:32:48.966Z] run fork#1 (deterministic) task=9 restarts=0
+    |   [2026-10-21T00:32:48.972Z] scheduler project task=8 restarts=0 firings=9
+    |   [2026-10-21T00:32:48.976Z] scheduler step task=8 restarts=0
+    |   [2026-10-21T00:32:48.983Z] run work_a#2 (effect) task=10 restarts=0
+    |   [2026-10-21T00:32:48.983Z] external effect done for work_a#2
+    |   [2026-10-21T00:32:48.983Z] run work_b#3 (deterministic) task=11 restarts=0
+    |   [2026-10-21T00:32:48.985Z] completion committed for work_a#2
+    |   [2026-10-21T00:32:48.992Z] scheduler project task=8 restarts=0 firings=10,11
+    |   [2026-10-21T00:32:48.992Z] stalling at projection; waiting for SIGKILL
+  parent sent SIGKILL (true) 6 ms after the marker; child exit={"code":null,"signal":"SIGKILL"}
+  ok: the first child died by SIGKILL
+  external effects before resume: 1
+    | child pid=98930 resuming scheduler 8; scheduler state before resume: {"status":"pending","checkpoint":{"phase":"project","firings":[10,11]}} restarts=1
+    |   [2026-10-21T00:32:49.213Z] scheduler project task=8 restarts=1 firings=10,11
+    |   [2026-10-21T00:32:49.224Z] scheduler step task=8 restarts=0
+    |   [2026-10-21T00:32:49.233Z] run join#4 (deterministic) task=12 restarts=0
+    |   [2026-10-21T00:32:49.239Z] scheduler project task=8 restarts=0 firings=12
+    |   [2026-10-21T00:32:49.244Z] scheduler step task=8 restarts=0
+    | resume child wrote resume-summary.json
+  ok: the resume child exited 0 (observed {"code":0,"signal":null})
+  external effects after resume: 1
+    work_a#2 task=10 at=1792542768983
+  reports: []
+  marking log after resume:
+    initial marking start=1
+    fire fork#1 consume=[start] task=9
+    project fork#1 produce={"a":1,"b":1}
+    fire work_a#2 consume=[a] task=10
+    fire work_b#3 consume=[b] task=11
+    project work_a#2 produce={"a_done":1}
+    project work_b#3 produce={"b_done":1}
+    fire join#4 consume=[a_done,b_done] task=12
+    project join#4 produce={"done":1}
+    quiescent
+  ok: scheduler completed after resume
+  ok: final marking is done=1
+  ok: four firings in total; the restart created no extra firing
+  ok: nothing left in flight
+  ok: no live transition task after resume
+  ok: the effect ran exactly once: the committed terminal outcome was not re-executed after the kill before projection
+  ok: the scheduler was in 'project' at the kill; reopened as pending at the same checkpoint (observed {"status":"pending","checkpoint":{"phase":"project","firings":[10,11]}})
+  ok: the scheduler restart was counted once
+  ok: both forked firings were terminal in storage before projection ran
+  ok: the marking did not yet hold the work_a projection at the kill
+  ok: projection happened after resume, from the stored outcome
+
+=== scenario kill-at=sleep storage=jsonl dir=/var/folders/x6/_8hmv5gs7gj56m_jx1jyjtbw0000gq/T/es064-p2-sleep-xZMvfi
+    | child pid=98937 started scheduler 8, killAt=sleep
+    |   [2026-10-21T00:32:49.507Z] scheduler step task=8 restarts=0
+    |   [2026-10-21T00:32:49.516Z] run fork#1 (deterministic) task=9 restarts=0
+    |   [2026-10-21T00:32:49.522Z] scheduler project task=8 restarts=0 firings=9
+    |   [2026-10-21T00:32:49.530Z] scheduler step task=8 restarts=0
+    |   [2026-10-21T00:32:49.540Z] run work_a#2 (effect) task=10 restarts=0
+    |   [2026-10-21T00:32:49.540Z] external effect done for work_a#2
+    |   [2026-10-21T00:32:49.540Z] run work_b#3 (sleep) task=11 restarts=0
+    |   [2026-10-21T00:32:49.544Z] completion committed for work_a#2
+    |   [2026-10-21T00:32:49.548Z] sleep committed for work_b#3
+    |   [2026-10-21T00:32:49.548Z] stalling at sleep; waiting for SIGKILL
+  parent sent SIGKILL (true) 10 ms after the marker; child exit={"code":null,"signal":"SIGKILL"}
+  ok: the first child died by SIGKILL
+  external effects before resume: 1
+    | child pid=98947 resuming scheduler 8; scheduler state before resume: {"status":"waiting","checkpoint":{"phase":"project","firings":[10,11]},"on":[10,11],"policy":"allSettled"} restarts=undefined
+    |   transition 11 before resume: {"status":"sleeping","checkpoint":{"phase":"deliver"},"until":1792542772040} restarts=undefined
+    |   [2026-10-21T00:32:52.057Z] deliver work_b#3 after durable sleep; now=1792542772057
+    |   [2026-10-21T00:32:52.076Z] scheduler project task=8 restarts=0 firings=10,11
+    |   [2026-10-21T00:32:52.082Z] scheduler step task=8 restarts=0
+    |   [2026-10-21T00:32:52.100Z] run join#4 (deterministic) task=12 restarts=0
+    |   [2026-10-21T00:32:52.109Z] scheduler project task=8 restarts=0 firings=12
+    |   [2026-10-21T00:32:52.114Z] scheduler step task=8 restarts=0
+    | resume child wrote resume-summary.json
+  ok: the resume child exited 0 (observed {"code":0,"signal":null})
+  external effects after resume: 1
+    work_a#2 task=10 at=1792542769540
+  reports: []
+  marking log after resume:
+    initial marking start=1
+    fire fork#1 consume=[start] task=9
+    project fork#1 produce={"a":1,"b":1}
+    fire work_a#2 consume=[a] task=10
+    fire work_b#3 consume=[b] task=11
+    project work_a#2 produce={"a_done":1}
+    project work_b#3 produce={"b_done":1}
+    fire join#4 consume=[a_done,b_done] task=12
+    project join#4 produce={"done":1}
+    quiescent
+  ok: scheduler completed after resume
+  ok: final marking is done=1
+  ok: four firings in total; the restart created no extra firing
+  ok: nothing left in flight
+  ok: no live transition task after resume
+  ok: a transition task was stored as `sleeping` when the process was killed
+  ok: stored until (1792542772040) is about marker + 2500 ms
+  ok: the net finished (1792542772121) only after the stored until (1792542772040); delta=81 ms
+  ok: the resume child opened (1792542769782) before until, so the resume process itself timed the wake (lead=2258 ms)
+  ok: the sleep resumed at the `deliver` checkpoint, not at the top of `run`
+  ok: the `run` phase of work_b did not run again after the restart
+  ok: work_a's effect ran exactly once in this scenario
+
+p2 PASS (jsonl)

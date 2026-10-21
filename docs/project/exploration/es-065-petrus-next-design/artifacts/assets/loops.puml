@@ -1,0 +1,41 @@
+@startuml loops
+title Hamsterdan v6: concern loops and mailed facts (v5 shape kept; runtime-owned parts removed)
+skinparam componentStyle rectangle
+skinparam ArrowFontSize 12
+left to right direction
+
+package "ingress (runtime primitive)" as ING {
+  [doors\nhead, draft, ready, close,\ncomment, human, runs] as DOORS
+}
+package "net v6 (app). Omitted: GateFact from every loop to dashboard; CloseFact from life to every loop except conversation; recover intents from conversation to every loop; the startup place" {
+  [life\nadmission hub, incarnation,\nfolds the staged claim, close\n(no arcs)] as LIFE
+  [ci\nnewest exact-head verdict\n(no arcs)] as CI
+  [esc\nrerun once, repair once,\nthen human\n(effect: rerun)] as ESC
+  [review\none agent round per head,\npublish findings\n(agent: fresh | fork; effect: findings)] as REV
+  [mutation\none branch write at a time\n(agent: coding, fresh; effect: push)] as MUT
+  [conversation\nintent per comment, reply\n(agent: continue; effect: reply)] as CONV
+  [reminders\nnudge after silence\n(timer: sleepUntil; effect: nudge)] as REM
+  [readiness\nsnapshot, announce once per incarnation\n(effect: announce)] as RDY
+  [dashboard\nsingleton board comment\n(effect: board upsert)] as DASH
+}
+
+DOORS --> LIFE
+LIFE --> REV : HeadWork
+LIFE --> CI : HeadWork, RunWork
+LIFE --> RDY : StateFact, HumanFact
+LIFE --> CONV : IntentFact
+LIFE --> REM : CycleStarted, CyclePaused
+CI --> ESC : ChecksFailure
+CI --> RDY : ChecksFact
+ESC --> MUT : MutationRequest(repair)
+ESC --> CI : EscMoved
+ESC --> RDY : FaultRaised, FaultCleared
+REV --> RDY : FindingsFact, ReviewFact,\nFaultRaised, FaultCleared
+MUT --> ESC : MutationSettled
+MUT --> LIFE : ProvisionalHead
+MUT --> RDY : MutationPending, MutationSettled,\nFaultRaised, FaultCleared
+CONV --> MUT : MutationRequest\n(change | update_base | resolve_conflict)
+CONV --> REV : DismissFact
+CONV --> REM : SnoozeFact
+RDY -[hidden]-> DASH
+@enduml

@@ -1,0 +1,24 @@
+@startuml ingress
+title Behavior B2: ingress, stage then deliver (design D1; shape from Hamsterdan v5 [D]; Durable seams [D])
+skinparam sequenceMessageAlign center
+participant "Wake source\n(webhook | poll task | operator)" as W
+participant "External source\n(GitHub)" as G
+participant "Edge (app)\nread and project" as E
+participant "Ingress (runtime)" as I
+participant "Durable\n(scheduler + storage, one seq)" as S
+participant "Coordinator task" as C
+
+W -> E: wake(subject, delivery id | none)
+E -> G: read current state
+G --> E: snapshot
+E -> E: project to ordered batch of typed tokens;\nderive authority claim
+E -> I: stage(instance, key, batch, claim)
+I -> S: one commit: frozen -> receipt frozen, no write; read staging document;\nkey present -> append nothing; else append batch + claim; in both branches, if any\nbatch is undelivered: read the recorded coordinator's task record;\nabsent or terminal -> createTask(coordinator), record its id
+note over S: key = delivery id (webhook) or digest(snapshot) (poll); dedup is a read inside the commit,\nsafe because commits serialize (spec 4). Durable requestId applies to submissions only.
+I --> E: receipt (staged | duplicate | frozen)
+
+== deliver = the next step (B1) ==
+S -> C: scheduler runs the coordinator
+C -> S: step commit: door tokens applied in batch order, claim applied, batch marked delivered
+note over S: crash between stage and step: the coordinator is pending; it reruns and reads the staged batch;\nthe source is not read again. Hamsterdan v5 replays on redelivery only (application.py:237-262, ingress.py:353-392).
+@enduml

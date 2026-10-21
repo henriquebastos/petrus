@@ -1,0 +1,50 @@
+@startuml pr-end-to-end
+title Hamsterdan v6: one PR from first push to readiness (happy path; reminders lane omitted; names from the v5 inventory)
+skinparam sequenceMessageAlign center
+participant GitHub as G
+participant "edge (app)" as E
+participant "runtime: stage,\ncoordinator per step" as R
+participant "net v6 folds\n(inside the step)" as N
+participant "firing tasks\n(effect | agent arcs)" as F
+participant "review conversation\n(fresh per round)" as RC
+participant "PR conversation\n(ownerless, one per PR)" as PC
+
+G -> E: webhook pull_request.opened (delivery id)
+E -> G: read PR, policy, runs
+E -> R: stage(instance, delivery id, [head, ready], claim{running, inc 1})
+R -> N: step: life.admit_head -> HeadWork to review, ci; GateFact to dash;\ndash.publish enabled; review.agent inhibited by the startup place
+R -> F: create firing dash.publish (occurrence id; app identity dash:{digest})
+F -> G: board comment upserted (lookup-first, fence)
+F -> R: terminal + stage(DashLanded)
+R -> N: step: fold DashLanded, consume the startup place; review.agent enabled
+R -> F: create firing review.agent (app identity review:{subject}:{head}:i1)
+F -> RC: createConversation (owned by the firing); prior findings, diff, lenses
+RC --> F: structured output: findings, lineage
+F -> R: terminal + stage(AgentReview)
+R -> N: step: judge -> Publishable; review.publish enabled
+R -> F: create firing review.publish (findings:{head}:i1)
+F -> G: findings comment
+F -> R: terminal + stage(ReviewLanded)
+G -> E: webhook check_run.completed
+E -> R: stage(instance, delivery id, [runs], claim)
+R -> N: step: ci.assess -> ChecksFact to ready
+G -> E: webhook issue_comment "status?"
+E -> R: stage(instance, delivery id, [comment], claim)
+R -> N: step: life.admit_comment -> CommentSeen; conversation arc enabled (handle token free)
+R -> F: create firing conversation.classify (binding continue)
+F -> PC: submit(input: comment, entry kind github.comment,\nrequestId = occurrence id, whenBusy reject); wait()
+PC --> F: structured output: intent {type: status}
+F -> R: terminal + stage(IntentFact{kind status}, handle token)
+R -> N: step: classify pure -> ReplyReq; conv.reply enabled
+R -> F: create firing conv.reply (reply:{comment id})
+F -> G: reply comment
+F -> R: terminal + stage(Replied)
+R -> N: step: readiness folds all facts; predicate true -> AnnounceCandidate -> authorize
+R -> F: create firing ready.gate (ready:{head}:i1)
+F -> G: readiness advisory comment (humans keep merge authority)
+F -> R: terminal + stage(ALanded)
+G -> E: webhook pull_request.closed
+E -> R: stage(instance, delivery id, [close], claim{terminal})
+R -> N: step: life.admit_close -> CloseFact to seven loops -> each end -> life.done
+R -> R: the step that finds life.done marked and no firing live freezes the instance;\nlater stages rejected
+@enduml

@@ -1,0 +1,41 @@
+@startuml abort-and-recovery
+title Behavior B4 and B5: owner abort, and recovery after process death (evidence: ES-064 p2, p3, [E])
+skinparam sequenceMessageAlign center
+participant "Host process" as O
+participant "Coordinator task" as C
+participant "Firing task A\n(in an external call)" as A
+participant "Firing task B\n(already completed)" as B
+participant "Firing task T\n(timer arc, sleeping)" as T
+participant "Durable\n(scheduler + storage, one seq)" as S
+
+== B4: abort the instance while A is in an external call (p3 scenario B) ==
+O -> S: freeze commit (instance frozen), then Conversation.abort():\nmarks committed; returns after every marked task is terminal (spec 5.4)
+S -> A: abort cascades to every task the instance owns; A's late commit is rejected at the durable gate\n(scheduler.ts:2341-2342)
+A -> S: terminal: aborted (effect already happened, not undone)
+S -> C: a live coordinator is aborted too; its step does not run (spec 5.4, 5.5)
+C -> S: terminal: aborted
+note over B: B completed before the abort: its outcome is staged but never projected,\nbecause no coordinator runs after the abort (p3 scenario B assertion 7 shows the same\nunder the p1 shape). S1 records it as Completed -> Lost.
+
+== B5a: kill before the step commit ==
+note over O: process dies
+O -> S: resume(): coordinator pending at checkpoint "step"
+S -> C: step reruns from the committed marking; nothing was consumed
+
+== B5b: kill after A's effect, before A's commit (p2 scenario effect) ==
+note over O: process dies
+O -> S: resume(): A is pending at checkpoint "run", restarts=1
+S -> A: rerun "run" -> effect happens a second time
+note over A: no exactly-once for external effects; the app's lookup-first and fence\nunder the operation id make the second attempt a no-op
+A -> S: terminal: completed; consumption was not repeated (p2 assertion 6)
+
+== B5c: kill after both firings are terminal and staged, before the next step (p2 scenario projection) ==
+note over O: process dies
+O -> S: resume(): coordinator pending at checkpoint "step"
+S -> C: step reruns from the staged outcomes; no firing reruns
+C -> S: project tokens; the step completes
+
+== B5d: kill while T's sleepUntil is stored (p2 scenario sleep) ==
+note over O: process dies
+O -> S: resume(): T is "sleeping" with until and checkpoint "due"
+S -> T: wakes at until; runs "due", not "run"
+@enduml

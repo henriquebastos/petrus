@@ -1,0 +1,26 @@
+@startuml commit-and-recovery
+title Pi Durable: the effect sandwich (spec 5.2) and what a restart reruns (spec 5.4)
+skinparam sequenceMessageAlign center
+participant "Host" as HO
+participant "Task phase code" as P
+participant "Session\n(one mutation line)" as SE
+database "Storage\n(seq strictly increases, gaps allowed [10])" as S
+participant "External world" as X
+
+== effect sandwich ==
+P -> SE: commit: intent phase (checkpoint before the effect)
+SE -> S: commit(writes) -> seq n
+note over SE, S: invariant 1: atomic across entries, documents, tasks, submissions\ninvariant 4: no external effect inside the mutation transaction
+P -> X: perform external effect
+X --> P: handle or result
+P -> SE: commit: outcome, or next phase with the handle and a poll time
+SE -> S: commit -> seq n+k
+
+== process dies between the two commits ==
+note over P,S: at reopen the task is pending at the intent checkpoint (restarts+1)\nthe phase handler reruns: it must retry safely, poll the handle, or record interruption [5.2]\nSQLite: committed state survives a process crash; the newest commit may be lost on power loss (README "Storage")
+
+== restart ==
+HO -> SE: Harness.open(storage, options); resume()
+SE -> S: scan tasks: running -> pending; waiting and sleeping stay as they are;\ncompleting re-evaluated
+S --> P: scheduler reruns ready phases from their checkpoints
+@enduml

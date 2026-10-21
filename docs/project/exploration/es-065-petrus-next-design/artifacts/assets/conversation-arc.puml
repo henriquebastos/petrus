@@ -1,0 +1,28 @@
+@startuml conversation-arc
+title Behavior B3: an agent arc (Durable seams [D]; binding modes are intent)
+skinparam sequenceMessageAlign center
+participant "Coordinator task" as C
+participant "Durable\n(scheduler + storage, one seq)" as S
+participant "Firing task\n(agent arc, instance-owned)" as F
+participant "Conversation\n(target of the arc)" as V
+participant "Model" as M
+
+C -> S: step commit: consume handle token + event token, create firing task
+S -> F: run (checkpoint "run")
+alt binding = fresh
+  F -> V: createConversation(owned by this firing): aborted with the firing
+else binding = fork
+  F -> V: fork(entryId) -> child conversation, fresh provider session
+else binding = continue
+  note over V: an ownerless, long-lived conversation; the net serializes\nby holding one handle token per conversation
+end
+F -> S: commit checkpoint "await" (conversation id)
+F -> V: submit(input, requestId = occurrence id, whenBusy = "reject")
+note over F: "await" holds an invocation on Submission.wait(); there is no durable wait on a submission.\nAfter a crash the phase reruns: submit with the same requestId returns the existing submission\n(README "Submissions"), and the phase waits again.
+V -> M: run: generation, tools, structured output
+M --> V: answer
+V -> S: entries appended in the same storage (same seq order as net annotations)
+F -> S: commit: terminal + stage(outcome: structured output or entry id);\ncreate a coordinator if the recorded one is absent or terminal
+S -> C: next step projects: handle token back + result token into the net
+note over F, V: abort while running: the firing ends aborted; an ownerless conversation keeps its answer in the transcript,\na fresh conversation is aborted with the firing. The net decides later what to do with a late answer.
+@enduml

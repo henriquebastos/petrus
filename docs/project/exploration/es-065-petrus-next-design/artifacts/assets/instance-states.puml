@@ -1,0 +1,32 @@
+@startuml instance-states
+title State S2: one net instance (one marking document, one instance conversation, coordinator per step)
+[*] --> Open : create: marking, staging, and instance documents committed
+Open --> Quiescent : no coordinator live, no firing live
+Quiescent --> Stepping : stage: a batch is staged and\na coordinator task is created
+Stepping --> Stepping : step commit creates firings;\neach firing stages its outcome,\nwhich creates the next coordinator
+Stepping --> Quiescent : step found nothing enabled and nothing staged;\nno firing live
+Stepping --> Sleeping : no coordinator live; only timer arcs\n(sleepUntil) or agent arcs (await) live
+Sleeping --> Stepping : a firing stages its outcome
+Stepping --> Terminal : terminal place marked
+Terminal --> Frozen : freeze step, only when no firing is live:\nlater stages rejected, no further marking writes
+Stepping --> Aborted : host: freeze commit, then Conversation.abort()\non the instance conversation; owned tasks aborted bottom-up
+Sleeping --> Aborted : abort the instance conversation
+Quiescent --> Aborted : abort the instance conversation
+Open --> Aborted : abort the instance conversation
+Aborted --> Frozen : every owned task terminal
+Frozen --> [*]
+note left of Stepping
+  Wake has one mechanism: a stage commit.
+  Webhooks, polls, timer due, agent answers,
+  effect outcomes all arrive as staged batches.
+  A coordinator that throws is faulted (spec 5.1);
+  the next stage sees no live coordinator and
+  creates one. A crash reruns the step.
+end note
+note right of Frozen
+  Rewind reads stay available: snapshotAsOf(entryId)
+  on the rewindable marking document; a fork of the
+  instance conversation at an entry, with document
+  fork policy asOf, starts a new instance there.
+end note
+@enduml

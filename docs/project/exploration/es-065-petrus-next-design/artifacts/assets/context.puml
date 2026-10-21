@@ -1,0 +1,29 @@
+@startuml context
+!include <C4/C4_Context>
+skinparam ArrowFontSize 13
+skinparam ArrowFontColor #c8c8d0
+title Landscape: system context
+
+Person(author, "PR author", "Opens PRs, pushes, comments")
+Person(human, "Human reviewer", "Approves, requests changes")
+Person(operator, "Operator", "Runs the host, exports timelines")
+
+System(hamsterdan, "Hamsterdan", "PR-readiness app: a net, a GitHub edge, agent bindings. Publishes review findings, replies, and a readiness comment. Never merges.")
+System(petrus, "Petrus", "Agentic Petri-net runtime. Hosts Pi Durable and extends it: marking, firing, ingress, timers, effects, agents as arcs.")
+System_Ext(durable, "Pi Durable", "Upstream durable agent harness, pinned, runs in-process: atomic log, tasks, documents, conversations, storage.")
+System_Ext(github, "GitHub", "Webhooks in; REST and GraphQL out")
+System_Ext(llm, "Model providers", "Through pi-ai")
+System_Ext(mcp, "MCP servers", "Outbound connectors, used as tools")
+
+Rel(author, github, "pushes, comments")
+Rel_R(human, github, "reviews")
+Rel(github, hamsterdan, "webhook (wake hint)")
+Rel(hamsterdan, github, "reads PR state, publishes findings and replies")
+Rel(operator, hamsterdan, "runs, exports timeline")
+Rel(hamsterdan, petrus, "defines a net, binds agents and effects")
+Rel(hamsterdan, mcp, "connector tools")
+Rel(petrus, durable, "uses seams: task kinds, documents, storage, now, setTimer, submissions")
+Rel(durable, llm, "generations")
+
+SHOW_LEGEND()
+@enduml

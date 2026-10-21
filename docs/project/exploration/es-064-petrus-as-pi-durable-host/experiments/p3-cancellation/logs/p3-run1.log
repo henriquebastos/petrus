@@ -1,0 +1,144 @@
+
+=== A: abortTask(work_a) during its external call; stale completion afterwards
+  [2026-10-21T00:33:24.973Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:33:24.975Z] run fork#1 (deterministic) task=9 restarts=0
+  [2026-10-21T00:33:24.976Z] scheduler project task=8 restarts=0 firings=9
+  [2026-10-21T00:33:24.977Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:33:24.977Z] run work_a#2 (effect) task=10 restarts=0
+  [2026-10-21T00:33:24.978Z] external effect done for work_a#2
+  [2026-10-21T00:33:24.978Z] run work_b#3 (deterministic) task=11 restarts=0
+  [2026-10-21T00:33:25.779Z] external call answered for work_a#2; signal.aborted=true
+  [2026-10-21T00:33:25.779Z] stale completion rejected for work_a#2 (phase context): This operation was aborted
+  [2026-10-21T00:33:25.779Z] stale completion rejected for work_a#2 (background context): Task 10 has a durable abort mark
+  abortTask -> marked after 802 ms
+  [2026-10-21T00:33:25.780Z] abort handler for work_a#2
+  [2026-10-21T00:33:25.782Z] scheduler project task=8 restarts=0 firings=10,11
+  [2026-10-21T00:33:25.783Z] scheduler step task=8 restarts=0
+  work_a outcome: {"status":"aborted"}
+  scheduler outcome: {"status":"completed","result":{"places":{"start":0,"a":0,"b":0,"b_done":1},"firings":3}}
+  marking log:
+    fire fork#1 consume=[start] task=9
+    project fork#1 produce={"a":1,"b":1}
+    fire work_a#2 consume=[a] task=10
+    fire work_b#3 consume=[b] task=11
+    lost work_a#2 outcome=aborted
+    project work_b#3 produce={"b_done":1}
+    quiescent
+  events:
+    reports:[]
+    scheduler step task=8 restarts=0
+    run fork#1 (deterministic) task=9 restarts=0
+    scheduler project task=8 restarts=0 firings=9
+    scheduler step task=8 restarts=0
+    run work_a#2 (effect) task=10 restarts=0
+    external effect done for work_a#2
+    run work_b#3 (deterministic) task=11 restarts=0
+    external call answered for work_a#2; signal.aborted=true
+    stale completion rejected for work_a#2 (phase context): This operation was aborted
+    stale completion rejected for work_a#2 (background context): Task 10 has a durable abort mark
+    abort handler for work_a#2
+    scheduler project task=8 restarts=0 firings=10,11
+    scheduler step task=8 restarts=0
+  ok: abortTask returned `marked` for a running task
+  ok: abortTask joined the active run invocation: it returned only after the 800 ms external call (observed 802 ms)
+  ok: the phase saw runtime.signal.aborted=true when its external call answered
+  ok: layer 1: the late runtime.commit() with the phase context was rejected by the cancelled invocation context
+  ok: layer 2: the same commit with a never-cancelled context was rejected by the durable abort mark on the Session line
+  ok: no stale completion was committed
+  ok: the abort handler ran in a fresh invocation after the run invocation ended
+  ok: work_a outcome is aborted, not completed or faulted (observed aborted)
+  ok: projection recorded the firing as lost; the stale result produced no token
+  ok: no token in a_done and the consumed token in a was not restored (toy policy)
+  ok: work_b's token waits in b_done; join never fires
+  ok: the scheduler itself ended quiescent (toy policy: it is not aborted by a lost firing)
+  ok: the external effect happened once and the abort did not undo it
+
+=== B: abortTask(scheduler) during work_a's external call: cascade
+  [2026-10-21T00:33:25.802Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:33:25.803Z] run fork#1 (deterministic) task=9 restarts=0
+  [2026-10-21T00:33:25.804Z] scheduler project task=8 restarts=0 firings=9
+  [2026-10-21T00:33:25.804Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:33:25.805Z] run work_a#2 (effect) task=10 restarts=0
+  [2026-10-21T00:33:25.805Z] external effect done for work_a#2
+  [2026-10-21T00:33:25.805Z] run work_b#3 (deterministic) task=11 restarts=0
+  abortTask(scheduler) -> marked
+  [2026-10-21T00:33:26.606Z] external call answered for work_a#2; signal.aborted=true
+  [2026-10-21T00:33:26.606Z] stale completion rejected for work_a#2 (phase context): This operation was aborted
+  [2026-10-21T00:33:26.606Z] stale completion rejected for work_a#2 (background context): Task 10 has a durable abort mark
+  [2026-10-21T00:33:26.607Z] abort handler for work_a#2
+  [2026-10-21T00:33:26.609Z] scheduler abort handler task=8
+  scheduler outcome: {"status":"aborted"}
+  work_a record state: {"status":"terminal","outcome":{"status":"aborted"}}
+  marking log:
+    fire fork#1 consume=[start] task=9
+    project fork#1 produce={"a":1,"b":1}
+    fire work_a#2 consume=[a] task=10
+    fire work_b#3 consume=[b] task=11
+    scheduler aborted; inFlight={"10":{"transition":"work_a","firing":2},"11":{"transition":"work_b","firing":3}}
+  events:
+    reports:[]
+    scheduler step task=8 restarts=0
+    run fork#1 (deterministic) task=9 restarts=0
+    scheduler project task=8 restarts=0 firings=9
+    scheduler step task=8 restarts=0
+    run work_a#2 (effect) task=10 restarts=0
+    external effect done for work_a#2
+    run work_b#3 (deterministic) task=11 restarts=0
+    external call answered for work_a#2; signal.aborted=true
+    stale completion rejected for work_a#2 (phase context): This operation was aborted
+    stale completion rejected for work_a#2 (background context): Task 10 has a durable abort mark
+    abort handler for work_a#2
+    scheduler abort handler task=8
+  ok: abortTask returned `marked` for the waiting scheduler
+  ok: the owned firing task was aborted by the cascade
+  ok: work_a's late completion was rejected at the durable gate
+  ok: no stale completion was committed
+  ok: abort ran bottom-up: the firing's abort handler before the scheduler's
+  ok: the scheduler ended aborted
+  ok: no projection ran after the abort mark: the phase did not run again
+  ok: the marking still lists work_a in flight: the toy records unprojected work at abort
+  in-flight firings at abort: 10:work_a:terminal/aborted 11:work_b:terminal/completed
+  ok: work_b's completed outcome exists in storage but was never projected onto the marking: the owner abort skipped the projection phase
+  ok: the external effect happened once and was not undone
+
+=== C: root.abort() during work_a's external call
+  [2026-10-21T00:33:26.620Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:33:26.621Z] run fork#1 (deterministic) task=9 restarts=0
+  [2026-10-21T00:33:26.621Z] scheduler project task=8 restarts=0 firings=9
+  [2026-10-21T00:33:26.622Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:33:26.622Z] run work_a#2 (effect) task=10 restarts=0
+  [2026-10-21T00:33:26.622Z] external effect done for work_a#2
+  [2026-10-21T00:33:26.622Z] run work_b#3 (deterministic) task=11 restarts=0
+  [2026-10-21T00:33:27.422Z] external call answered for work_a#2; signal.aborted=true
+  [2026-10-21T00:33:27.424Z] stale completion rejected for work_a#2 (phase context): This operation was aborted
+  [2026-10-21T00:33:27.427Z] stale completion rejected for work_a#2 (background context): Task 10 has a durable abort mark
+  [2026-10-21T00:33:27.428Z] abort handler for work_a#2
+  [2026-10-21T00:33:27.434Z] scheduler abort handler task=8
+  root.abort resolved after 810 ms
+  scheduler record state: {"status":"terminal","outcome":{"status":"aborted"}}
+  ok: root.abort() resolved only once the conversation-owned scheduler was terminal aborted
+  ok: no live task after root.abort()
+  ok: cascade order held for the conversation abort too
+  ok: the external effect happened once and was not undone
+
+=== D: abortTask() on a terminal task
+  [2026-10-21T00:33:27.446Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:33:27.447Z] run fork#1 (deterministic) task=9 restarts=0
+  [2026-10-21T00:33:27.448Z] scheduler project task=8 restarts=0 firings=9
+  [2026-10-21T00:33:27.449Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:33:27.449Z] run work_a#2 (effect) task=10 restarts=0
+  [2026-10-21T00:33:27.450Z] external effect done for work_a#2
+  [2026-10-21T00:33:27.450Z] run work_b#3 (deterministic) task=11 restarts=0
+  [2026-10-21T00:33:28.251Z] external call answered for work_a#2; signal.aborted=false
+  [2026-10-21T00:33:28.253Z] completion committed for work_a#2
+  [2026-10-21T00:33:28.253Z] scheduler project task=8 restarts=0 firings=10,11
+  [2026-10-21T00:33:28.254Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:33:28.256Z] run join#4 (deterministic) task=12 restarts=0
+  [2026-10-21T00:33:28.257Z] scheduler project task=8 restarts=0 firings=12
+  [2026-10-21T00:33:28.258Z] scheduler step task=8 restarts=0
+  abortTask(terminal scheduler) -> terminal
+  ok: the net completed with no abort
+  ok: abortTask on a terminal task returns `terminal`
+  ok: the terminal outcome did not change
+
+p3 PASS

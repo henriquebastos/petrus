@@ -1,0 +1,27 @@
+@startuml firing-step
+title Behavior B1: one step (design D1, D2; commit shapes proven in ES-064 p1 [E], the step-per-task shape is intent)
+skinparam sequenceMessageAlign center
+participant "Coordinator task\n(one per step, instance-owned)" as C
+participant "net (pure)" as N
+participant "Durable\n(scheduler + storage, one seq)" as S
+participant "Firing task\n(effect | agent | timer arc,\ninstance-owned)" as F
+participant "App handler" as H
+
+== step: one commit ==
+S -> C: scheduler runs the coordinator (checkpoint "step")
+C -> S: inside the commit callback (holds the line): read marking,\nstaging document, instance document
+C -> N: apply staged outcomes, door tokens, and claims -> marking'\nenabled(marking') -> bindings; select(policy)
+C -> N: run pure folds inline: consume, fold, produce, repeat until none enabled (D2)
+C -> S: commit seq=n: marking'', consume tokens of effect, agent and timer bindings,\ncreate one firing task per such binding, append occurrence annotations,\nmark staged batches delivered; write frozen if a terminal place\nis marked and no firing is live; write own terminal outcome
+note over S: one atomic commit (p1 assertion 7); commits serialize on the Session line (spec 4)
+note over C: the step commit is the coordinator's terminal commit;\nat most one non-terminal coordinator per instance at any seq. It never waits.
+
+== firing (k in parallel, task level) ==
+S -> F: scheduler runs the firing (checkpoint "run"); input carries the occurrence id
+F -> H: handler(binding, operation id = occurrence id) -> outcome
+F -> S: commit: terminal record + stage(outcome as a batch);\ncreate a coordinator task if the recorded coordinator is absent or terminal
+note over F: Durable commits intent before the effect and outcome after (spec 5.2); no exactly-once.\nTerminal and staged outcome land in one commit: close-before-project by construction.
+
+== next step ==
+S -> C: scheduler runs the new coordinator; it projects the staged outcome (B1 again)
+@enduml

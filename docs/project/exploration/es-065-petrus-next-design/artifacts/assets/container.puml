@@ -1,0 +1,65 @@
+@startuml container
+!include <C4/C4_Container>
+LAYOUT_TOP_DOWN()
+skinparam ArrowFontSize 13
+skinparam ArrowFontColor #c8c8d0
+skinparam PackageFontColor #c8c8d0
+skinparam RectangleFontColor #c8c8d0
+title Landscape: one Hamsterdan host process, three ownership layers
+
+System_Ext(github, "GitHub", "authoritative PR state")
+Person(operator, "Operator")
+
+System_Boundary(host, "Hamsterdan host process: one long-lived process behind an HTTPS endpoint registered as a GitHub App") {
+  Boundary(app, "Application layer: hamsterdan (app code)") {
+    Container(edge, "GitHub edge", "app", "Signature, parse, read PR state (GitHub is authoritative), project to typed tokens, derive claim")
+    Container(net, "Net", "app", "Places, typed tokens, pure fold handlers; effect and agent arcs declared, not executed")
+    Container(gates, "Gates and effects", "app", "Lookup-first, fence, do, classify. Never merges.")
+  }
+  Boundary(petrus, "Runtime layer: petrus packages") {
+    Container(prunt, "runtime", "@petrus/runtime", "Coordinator task (single marking writer), firing task, ingress stage and deliver, timers, occurrence annotation, operation ids")
+    Container(pnet, "net", "@petrus/net", "Definition, marking, enabledness, binding, selection, projection. Pure.")
+    Container(pagent, "agent", "@petrus/agent", "Agent as arc: fresh, fork, continue; deliver_token tool")
+    Container(pdoc, "document", "@petrus/document", "net-document export, import, lineage; timeline scan")
+  }
+  Boundary(pi, "Harness layer: upstream pi (unmodified, pinned)") {
+    Container_Ext(durable, "pi-durable", "upstream", "Session, Harness, scheduler, task kinds, documents, conversations, submissions")
+    Container_Ext(ai, "pi-ai", "upstream", "Model providers")
+    Container_Ext(mcp, "pi-mcp, pi-env", "upstream", "MCP connector tools, workspaces")
+    ContainerDb_Ext(store, "Storage", "SQLite", "One seq. Entries, documents, tasks. Per PR or per installation: questions.md Q2")
+  }
+}
+System_Ext(llm, "Model providers")
+
+Rel(github, edge, "webhook")
+Rel(edge, github, "read PR state")
+Rel(edge, prunt, "stage batch + claim")
+Rel(prunt, pnet, "enabled, bind, select, project")
+Rel(net, prunt, "definition, arc bindings")
+Rel(prunt, net, "deliver tokens, call fold handlers")
+Rel(prunt, gates, "run effect task under operation id")
+Rel(gates, prunt, "effect result token")
+Rel(gates, github, "publish")
+Rel(prunt, pagent, "run agent arc")
+Rel(pagent, prunt, "deliver_token")
+Rel(pagent, durable, "create / fork / submit")
+Rel(prunt, durable, "task kinds, documents, storage, now, setTimer, submissions")
+Rel(durable, store, "commits")
+Rel(durable, ai, "generate")
+Rel(gates, mcp, "connector tools")
+Rel(ai, llm, "")
+Rel(operator, pdoc, "export")
+Rel(pdoc, durable, "scan seq (Storage interface)")
+
+Lay_D(app, petrus)
+Lay_D(petrus, pi)
+Lay_R(pnet, prunt)
+Lay_R(prunt, pagent)
+Lay_R(pagent, pdoc)
+Lay_R(durable, store)
+Lay_R(ai, mcp)
+Lay_D(pi, llm)
+Lay_D(github, host)
+Lay_R(host, operator)
+SHOW_LEGEND()
+@enduml

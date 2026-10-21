@@ -1,0 +1,45 @@
+p1 scratch: /var/folders/x6/_8hmv5gs7gj56m_jx1jyjtbw0000gq/T/es064-p1-GDMlBk
+scheduler task: 8
+  [2026-10-21T00:32:34.528Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:32:34.530Z] run fork#1 (deterministic) task=9 restarts=0
+  [2026-10-21T00:32:34.531Z] scheduler project task=8 restarts=0 firings=9
+  [2026-10-21T00:32:34.531Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:32:34.532Z] run work_a#2 (effect) task=10 restarts=0
+  [2026-10-21T00:32:34.532Z] external effect done for work_a#2
+  [2026-10-21T00:32:34.532Z] run work_b#3 (deterministic) task=11 restarts=0
+  [2026-10-21T00:32:34.532Z] completion committed for work_a#2
+  [2026-10-21T00:32:34.533Z] scheduler project task=8 restarts=0 firings=10,11
+  [2026-10-21T00:32:34.533Z] scheduler step task=8 restarts=0
+  [2026-10-21T00:32:34.534Z] run join#4 (deterministic) task=12 restarts=0
+  [2026-10-21T00:32:34.534Z] scheduler project task=8 restarts=0 firings=12
+  [2026-10-21T00:32:34.535Z] scheduler step task=8 restarts=0
+final outcome: {"status":"completed","result":{"places":{"start":0,"a":0,"b":0,"a_done":0,"b_done":0,"done":1},"firings":4}}
+final marking: {"start":0,"a":0,"b":0,"a_done":0,"b_done":0,"done":1}
+marking log:
+  initial marking start=1
+  fire fork#1 consume=[start] task=9
+  project fork#1 produce={"a":1,"b":1}
+  fire work_a#2 consume=[a] task=10
+  fire work_b#3 consume=[b] task=11
+  project work_a#2 produce={"a_done":1}
+  project work_b#3 produce={"b_done":1}
+  fire join#4 consume=[a_done,b_done] task=12
+  project join#4 produce={"done":1}
+  quiescent
+  ok: scheduler completed
+  ok: one token in `done`
+  ok: every other place is empty
+  ok: exactly four firings: fork, work_a, work_b, join
+  ok: no firing left in flight
+  ok: the effectful handler ran exactly once in the same process (observed 1)
+commits that both changed the marking and created firing tasks:
+  seq=4 firingTasksCreated=1 scheduler=waiting places={"start":0}
+  seq=9 firingTasksCreated=2 scheduler=waiting places={"start":0,"a":0,"b":0}
+  seq=15 firingTasksCreated=1 scheduler=waiting places={"start":0,"a":0,"b":0,"a_done":0,"b_done":0}
+  ok: three firing commits (fork; work_a+work_b; join), observed 3
+  ok: one commit created the two forked firing tasks together with the marking change
+  ok: task graph showed both forked firings live at once (2 samples)
+  concurrent sample: ["10:pending","11:pending"]
+  ok: a reopened Harness reads the same committed marking
+  ok: the scheduler task record is terminal in storage
+p1 PASS

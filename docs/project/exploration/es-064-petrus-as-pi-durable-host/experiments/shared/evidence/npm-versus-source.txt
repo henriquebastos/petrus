@@ -1,0 +1,27 @@
+npm view @earendil-works/pi-durable (2026-10-21):
+version = '1.3.0'
+dist.tarball = 'https://registry.npmjs.org/@earendil-works/pi-durable/-/pi-durable-1.3.0.tgz'
+dist.shasum = 'e0d25c2b885d1df15f29fa88f51bf07c36a881d8'
+time.modified = '2026-10-15T19:13:35.838Z'
+
+grep -c sleepUntil dist/types.d.ts (npm 1.3.0):
+0
+grep -c '"sleeping"' dist/types.d.ts (npm 1.3.0):
+0
+
+head -3 CHANGELOG.md (npm 1.3.0):
+# Changelog
+
+## [1.3.0] - 2026-10-15
+
+grep -c sleepUntil src/types.ts (source bdd9f03):
+2
+head -3 CHANGELOG.md (source bdd9f03):
+# Changelog
+
+## [Unreleased]
+
+git log --oneline --since=2026-10-15 -- packages/durable | wc -l:
+      21
+git describe --tags --abbrev=0 at bdd9f03:
+v1.3.0

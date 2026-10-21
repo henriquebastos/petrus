@@ -1,0 +1,28 @@
+@startuml task-states
+title Pi Durable task statuses (spec 5.4, 5.5, 5.6). Persisted statuses as states; "ready" and "blocked" are runtime views.
+[*] -down-> pending : tx.createTask\n(owner: conversation | task;\nbackground flag only on conversation-owned)
+pending --> running : scheduler reserves a ready task;\ninvokes the phase for its checkpoint
+running --> running : checkpoint commit keeps running;\nthe next phase runs in the same invocation
+running --> pending : handover, close(), or\nopen recovery (restarts+1)
+running --> waiting : phase ends waiting on tasks\n(failFast | allSettled)
+running --> sleeping : phase ends with sleepUntil(until, next)
+waiting --> running : awaited tasks settle; scheduler reserves
+sleeping --> running : clock reaches until and the Harness\nis resumed (setTimer, or onWake then\nresume()); scheduler reserves
+running --> completing : outcome committed while\nowned work is still live
+completing --> terminal : owned work ends
+running --> terminal : outcome committed:\ncompleted | failed | faulted
+state "abort invocation" as AI
+pending --> AI : abort mark
+waiting --> AI : abort mark: leaves the wait early
+sleeping --> AI : abort mark: ends the sleep\nwithout waiting for until
+running --> AI : abort mark: late commits of the run\ninvocation rejected; starts after\nowned work is no longer live
+AI --> terminal : outcome aborted
+pending --> terminal : orphaned: definition\nmissing or incompatible
+terminal --> [*]
+note bottom of AI
+  Owner abort is bottom-up: owned work first,
+  then the owner's abort handler. Background
+  work is a boundary (5.5). A tool reruns after
+  a crash only with replay: "safe" (7.3).
+end note
+@enduml

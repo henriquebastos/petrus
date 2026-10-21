@@ -1,0 +1,50 @@
+@startuml packages
+title Petrus Next: packages and allowed dependencies (arrows = may import; exact-pinned versions)
+skinparam componentStyle rectangle
+skinparam ArrowFontSize 12
+left to right direction
+
+package "apps" {
+  [hamsterdan\n@petrus/hamsterdan\nnet v6, GitHub edge, gates,\nagent bindings, host entry\n(+ @octokit/*)] as HAM
+  [cli (later)\n@petrus/cli\nrun, inspect, export] as CLI
+}
+package "runtime packages (this repo)" {
+  [runtime\n@petrus/runtime\nDurable host + extension:\ncoordinator, firing, ingress,\ntimers, annotations, operation ids] as RT
+  [agent\n@petrus/agent\nagent as arc: fresh | fork | continue;\ndeliver_token tool; workspaces] as AG
+  [document\n@petrus/document\nnet-document v1 export, import,\nlineage, timeline scan] as DOC
+  [net\n@petrus/net\nnet-definition v3 (TypeBox), marking,\nenabledness, binding, selection,\nprojection. Pure. No I/O.] as NET
+}
+package "upstream pi (exact pins)" {
+  [pi-durable] as PD
+  [pi-ai] as PAI
+  [pi-env] as PENV
+  [pi-mcp] as PMCP
+}
+[typebox 1.3.27] as TB
+[@octokit/*] as OCTO
+
+HAM --> RT
+HAM --> AG
+HAM --> DOC
+HAM --> NET
+HAM --> PMCP
+HAM --> PD : SQLite storage entry
+HAM --> TB
+HAM --> OCTO
+RT --> DOC : NetDocument type
+AG --> NET
+AG --> TB
+RT --> TB
+DOC --> TB
+CLI --> RT
+CLI --> DOC
+RT --> NET
+RT --> PD
+AG --> RT
+AG --> PD
+AG --> PAI
+AG --> PENV
+DOC --> NET
+DOC --> PD : Storage interface only
+NET --> TB
+@enduml
