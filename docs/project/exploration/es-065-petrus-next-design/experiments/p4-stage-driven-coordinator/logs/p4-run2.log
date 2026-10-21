@@ -1,0 +1,210 @@
+
+--- world w1: root conversation 1
+
+=== A1: host stage with no coordinator
+  [2026-10-21T04:49:00.417Z] host stage key=k1 receipt=staged saw=absent created=9
+  ok: stage receipt=staged saw=absent created=9
+  [2026-10-21T04:49:00.419Z] step start task=9 restarts=0
+  [2026-10-21T04:49:00.419Z] step commit task=9 step=1 batches=[k1]
+  ok: exactly one p4.coordinator task exists (observed 1)
+  ok: coordinator 9 is owned by the conversation (owner=undefined, conversationId=1)
+  ok: instance.coordinator records 9 (observed 9)
+  ok: coordinator outcome {"status":"completed","result":{"step":1,"batches":["k1"],"frozen":false}}
+  ok: marking p=1 after the step (observed {"p":1})
+  ok: no undelivered batch
+  terminal commit seq=4: marking changes=1 staging changes=1 entries=p4.occurrence task statuses=2:pending 3:running 4:terminal
+  ok: the marking change is in the coordinator's terminal commit (same seq)
+  ok: the staging change and the p4.occurrence entry are in the same commit
+  ok: the coordinator was never held in completing (2:pending 3:running 4:terminal)
+  A1 PASS: one conversation-owned coordinator 9; step commit seq=4 holds terminal + marking + staging + entry
+
+=== A2: Promise.all of two host stages
+  [2026-10-21T04:49:00.421Z] host stage key=k2 receipt=staged saw=terminal created=12
+  [2026-10-21T04:49:00.421Z] host stage key=k3 receipt=staged saw=pending created=null
+  [2026-10-21T04:49:00.421Z] step start task=12 restarts=0
+  [2026-10-21T04:49:00.421Z] step commit task=12 step=2 batches=[k2,k3]
+  stage k2: receipt=staged saw=terminal created=12; stage k3: receipt=staged saw=pending created=null
+  coordinators created by A2: 1; marking={"p":3,"q":3}
+  ok: exactly one coordinator created by the two racing stages (observed 1)
+  ok: exactly one of the two stages created it; the other saw a live record
+  ok: both batches delivered
+  ok: final marking is the sum: p=3 q=3 (observed {"p":3,"q":3})
+  ok: no non-terminal coordinator at quiescence
+  A2 PASS: 1 coordinator for 2 racing stages (saw terminal/pending); marking p=3 q=3
+
+=== A3: host stage while the coordinator's step is running (before its callback)
+  [2026-10-21T04:49:00.422Z] host stage key=k4 receipt=staged saw=terminal created=14
+  ok: stage k4 created coordinator 14 (saw terminal)
+  [2026-10-21T04:49:00.422Z] step start task=14 restarts=0
+  [2026-10-21T04:49:00.422Z] step waiting at gate task=14
+  [2026-10-21T04:49:00.423Z] host stage key=k5 receipt=staged saw=running created=null
+  coordinator 14 record status while gated: running; racing stage k5 saw=running created=null
+  [2026-10-21T04:49:00.423Z] step gate released task=14
+  [2026-10-21T04:49:00.424Z] step commit task=14 step=3 batches=[k4,k5]
+  coordinator 14 delivered [k4,k5]; path: delivered by the gated step's callback; marking={"p":13,"q":13}
+  ok: the coordinator record was running while gated (observed running)
+  ok: the racing stage saw running and created nothing (saw=running created=null)
+  ok: no undelivered batch at quiescence
+  ok: no non-terminal coordinator at quiescence
+  ok: marking p=13 q=13 (observed {"p":13,"q":13})
+  A3 PASS: delivered by the gated step's callback; racing stage saw=running created=null
+
+=== A3b: host stage issued while the coordinator's callback holds the Session line
+  [2026-10-21T04:49:00.424Z] host stage key=k6 receipt=staged saw=terminal created=16
+  [2026-10-21T04:49:00.424Z] step start task=16 restarts=0
+  [2026-10-21T04:49:00.424Z] step in callback at gate task=16
+  [2026-10-21T04:49:00.449Z] step callback gate released task=16
+  [2026-10-21T04:49:00.449Z] step commit task=16 step=4 batches=[k6]
+  [2026-10-21T04:49:00.450Z] host stage key=k7 receipt=staged saw=terminal created=18
+  [2026-10-21T04:49:00.450Z] step start task=18 restarts=0
+  [2026-10-21T04:49:00.451Z] step commit task=18 step=5 batches=[k7]
+  stage k7 was blocked while the callback held the line: true; after release it saw=terminal created=18; coordinator 16 delivered [k6]
+  ok: the host stage did not settle while the step callback held the Session line
+  ok: the stage queued behind the step commit saw terminal and created coordinator 18
+  ok: the gated step delivered only what it read before the stage (observed [k6])
+  ok: the next coordinator delivered k7 ({"status":"completed","result":{"step":5,"batches":["k7"],"frozen":false}})
+  ok: no undelivered batch and no non-terminal coordinator at quiescence
+  A3b PASS: stage queued behind the step commit saw=terminal, created 18; 16 delivered [k6], 18 delivered [k7]
+
+=== A7: p4.occurrence entries in seq order, snapshotAsOf at each
+  entries via Conversation.entries(): 11:p4.occurrence 13:p4.occurrence 15:p4.occurrence 17:p4.occurrence 19:p4.occurrence
+    seq=2 staging instance coordinator#9:pending
+    seq=3 coordinator#9:running
+    seq=4 entry#11(p4.occurrence) marking staging coordinator#9:terminal
+    seq=5 staging instance coordinator#12:pending
+    seq=6 staging
+    seq=7 coordinator#12:running
+    seq=8 entry#13(p4.occurrence) marking staging coordinator#12:terminal
+    seq=9 staging instance coordinator#14:pending
+    seq=10 coordinator#14:running
+    seq=11 staging
+    seq=12 entry#15(p4.occurrence) marking staging coordinator#14:terminal
+    seq=13 staging instance coordinator#16:pending
+    seq=14 coordinator#16:running
+    seq=15 entry#17(p4.occurrence) marking staging coordinator#16:terminal
+    seq=16 staging instance coordinator#18:pending
+    seq=17 coordinator#18:running
+    seq=18 entry#19(p4.occurrence) marking staging coordinator#18:terminal
+  occurrence entry 11 seq=4 step=1 batches=[k1] snapshotAsOf={"p":1} expected={"p":1} byTaskId=9
+  ok: entry ids and commit seqs increase together
+  ok: the marking changed in the same commit (seq=4) as the entry
+  ok: snapshotAsOf(entry 11) is the marking as of step 1
+  ok: entry.byTaskId=9 is the coordinator that wrote it
+  occurrence entry 13 seq=8 step=2 batches=[k2,k3] snapshotAsOf={"p":3,"q":3} expected={"p":3,"q":3} byTaskId=12
+  ok: entry ids and commit seqs increase together
+  ok: the marking changed in the same commit (seq=8) as the entry
+  ok: snapshotAsOf(entry 13) is the marking as of step 2
+  ok: entry.byTaskId=12 is the coordinator that wrote it
+  occurrence entry 15 seq=12 step=3 batches=[k4,k5] snapshotAsOf={"p":13,"q":13} expected={"p":13,"q":13} byTaskId=14
+  ok: entry ids and commit seqs increase together
+  ok: the marking changed in the same commit (seq=12) as the entry
+  ok: snapshotAsOf(entry 15) is the marking as of step 3
+  ok: entry.byTaskId=14 is the coordinator that wrote it
+  occurrence entry 17 seq=15 step=4 batches=[k6] snapshotAsOf={"p":113,"q":13} expected={"p":113,"q":13} byTaskId=16
+  ok: entry ids and commit seqs increase together
+  ok: the marking changed in the same commit (seq=15) as the entry
+  ok: snapshotAsOf(entry 17) is the marking as of step 4
+  ok: entry.byTaskId=16 is the coordinator that wrote it
+  occurrence entry 19 seq=18 step=5 batches=[k7] snapshotAsOf={"p":113,"q":113} expected={"p":113,"q":113} byTaskId=18
+  ok: entry ids and commit seqs increase together
+  ok: the marking changed in the same commit (seq=18) as the entry
+  ok: snapshotAsOf(entry 19) is the marking as of step 5
+  ok: entry.byTaskId=18 is the coordinator that wrote it
+  ok: five occurrence entries, one per step (observed 5)
+  A7 PASS: 5 p4.occurrence entries read via Conversation.entries(); each snapshotAsOf matches the step's marking
+  ok: world 1: at most one non-terminal coordinator at any seq (max 1)
+  ok: no onReport in world 1 ([])
+
+--- world w2: root conversation 1
+
+=== A4: poison batch faults the coordinator; later stages create fresh coordinators
+  [2026-10-21T04:49:00.453Z] host stage key=poison-1 receipt=staged saw=absent created=9
+  [2026-10-21T04:49:00.453Z] step start task=9 restarts=0
+  coordinator 9 state={"status":"terminal","outcome":{"status":"faulted","error":{"message":"poison batch poison-1"}}} restarts=0 step invocations=1 reports=["task_faulted: poison batch poison-1"]
+  ok: coordinator 9 is terminal faulted (observed faulted)
+  ok: the faulted step was not rerun
+  ok: onReport received task_faulted
+  ok: the poison batch stays undelivered
+  ok: no non-terminal coordinator
+  [2026-10-21T04:49:00.454Z] host stage key=poison-1 receipt=duplicate saw=terminal created=11
+  ok: duplicate stage: receipt=duplicate saw=terminal created=11
+  [2026-10-21T04:49:00.454Z] step start task=11 restarts=0
+  ok: coordinator 11 created by the duplicate faulted on the same poison (observed faulted)
+  [2026-10-21T04:49:00.454Z] host stage key=fresh-1 receipt=staged saw=terminal created=13
+  ok: new-key stage: receipt=staged saw=terminal created=13
+  [2026-10-21T04:49:00.454Z] step start task=13 restarts=0
+  ok: coordinator 13 faulted too: the poison is still first in staging (observed faulted)
+  ok: both batches undelivered (observed poison-1,fresh-1)
+  [2026-10-21T04:49:00.455Z] host stage key=poison-1 receipt=duplicate saw=terminal created=15
+  ok: redelivery after the fix: receipt=duplicate saw=terminal created=15
+  [2026-10-21T04:49:00.455Z] step start task=15 restarts=0
+  [2026-10-21T04:49:00.455Z] step skipped poison-1 task=15
+  [2026-10-21T04:49:00.455Z] step commit task=15 step=1 batches=[fresh-1]
+  coordinators: 9:terminal/faulted 11:terminal/faulted 13:terminal/faulted 15:terminal/completed; marking={"q":7}
+  ok: coordinator 15 delivered fresh-1 and skipped the poison ({"status":"completed","result":{"step":1,"batches":["fresh-1"],"frozen":false}})
+  ok: no undelivered batch after the fix
+  ok: marking q=7, p absent (observed {"q":7})
+  ok: four coordinators in total (observed 4)
+  ok: world 2: at most one non-terminal coordinator at any seq (max 1)
+  A4 PASS: c9 faulted once, not rerun; duplicate and new key each created a fresh coordinator (11, 13); after the fix 15 delivered
+
+--- world w3: root conversation 1
+
+=== A5: a firing's run commit: terminal + stage + new coordinator in one seq
+  [2026-10-21T04:49:00.456Z] host stage key=seed receipt=staged saw=absent created=9
+  [2026-10-21T04:49:00.456Z] step start task=9 restarts=0
+  [2026-10-21T04:49:00.456Z] step commit task=9 step=1 batches=[seed]
+  ok: the recorded coordinator is terminal before the firing
+  [2026-10-21T04:49:00.456Z] firing run t1 task=12 restarts=0
+  [2026-10-21T04:49:00.456Z] firing terminal+stage t1 task=12 receipt=staged saw=terminal created=13
+  [2026-10-21T04:49:00.457Z] step start task=13 restarts=0
+  [2026-10-21T04:49:00.457Z] step commit task=13 step=2 batches=[t1#1]
+  firing 12 outcome={"status":"completed","result":{"receipt":"staged","created":13}} statuses=5:pending 6:running 7:terminal
+  commit seq=7: new coordinators=13:pending staging changes=1 instance changes=1
+  ok: the firing staged its outcome and created coordinator 13
+  ok: one pending conversation-owned coordinator is in the firing's terminal commit
+  ok: the staged batch is in the same commit
+  ok: the instance document (coordinator id) changed in the same commit
+  ok: the firing was never held in completing (5:pending 6:running 7:terminal)
+  ok: the firing record is terminal and conversation-owned
+  ok: the new coordinator projected the outcome: marking {"p":1,"q":5}
+  ok: world 3: at most one non-terminal coordinator at any seq (max 1)
+  A5 PASS: firing 12 terminal + staging + instance + coordinator 13 pending at seq=7; never completing
+
+--- world w4: root conversation 1
+
+=== A6: freeze, then Conversation.abort() with a sleeping timer firing
+  [2026-10-21T04:49:00.458Z] host stage key=seed receipt=staged saw=absent created=9
+  [2026-10-21T04:49:00.458Z] step start task=9 restarts=0
+  [2026-10-21T04:49:00.458Z] step commit task=9 step=1 batches=[seed]
+  [2026-10-21T04:49:00.459Z] firing run timer task=12 restarts=0
+  [2026-10-21T04:49:00.459Z] firing sleeping timer task=12 until=4600000
+  timer firing 12 state={"status":"sleeping","checkpoint":{"phase":"due"},"until":4600000} clock=1000000 armed timers=3600000
+  [2026-10-21T04:49:00.462Z] host committed frozen=true
+  [2026-10-21T04:49:00.462Z] firing abort handler timer task=12
+  [2026-10-21T04:49:00.462Z] firing abort stage timer task=12 receipt=frozen created=null
+  root.abort() resolved after 0 ms
+  [2026-10-21T04:49:00.463Z] host stage key=late receipt=frozen saw=none created=null
+  timer firing after abort: {"status":"terminal","outcome":{"status":"aborted"}}; clock=1000000; timers fired=0 by construction; live tasks=0; commits during abort=3
+  late stage: receipt=frozen saw=none created=null; publications for it=0; staging keys=seed
+  ok: the sleeping firing is terminal aborted (observed {"status":"terminal","outcome":{"status":"aborted"}})
+  ok: the fake clock did not advance
+  ok: the firing's abort invocation staged and got receipt frozen, creating nothing
+  ok: a host stage after the freeze returns frozen and creates nothing
+  ok: the frozen stage published no commit (observed 0)
+  ok: staging holds only the seed batch: neither the abort stage nor the late stage wrote
+  ok: no non-terminal coordinator and no live task after the abort
+  ok: no coordinator was created after the freeze
+  ok: world 4: at most one non-terminal coordinator at any seq (max 1)
+  A6 PASS: timer firing 12 sleeping -> terminal aborted at clock 1000000; late stage frozen, 0 commits; 0 live tasks
+
+=== summary
+  A1 PASS one conversation-owned coordinator 9; step commit seq=4 holds terminal + marking + staging + entry
+  A2 PASS 1 coordinator for 2 racing stages (saw terminal/pending); marking p=3 q=3
+  A3 PASS delivered by the gated step's callback; racing stage saw=running created=null
+  A3b PASS stage queued behind the step commit saw=terminal, created 18; 16 delivered [k6], 18 delivered [k7]
+  A7 PASS 5 p4.occurrence entries read via Conversation.entries(); each snapshotAsOf matches the step's marking
+  A4 PASS c9 faulted once, not rerun; duplicate and new key each created a fresh coordinator (11, 13); after the fix 15 delivered
+  A5 PASS firing 12 terminal + staging + instance + coordinator 13 pending at seq=7; never completing
+  A6 PASS timer firing 12 sleeping -> terminal aborted at clock 1000000; late stage frozen, 0 commits; 0 live tasks
+p4 PASS

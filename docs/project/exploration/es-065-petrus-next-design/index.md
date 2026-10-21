@@ -63,17 +63,24 @@ readings; intent = a design choice. D1 is intent until probe p4 runs.
 
 ## 5 Experiments
 
-- **p4** (authorized 2026-10-21): the six D1 assertions under `/tmp`, `MemoryStorage` and a fake clock, no Petrus code, no live model. Report under `experiments/p4-stage-driven-coordinator/` when run.
+- **p4** [`experiments/p4-stage-driven-coordinator/report.md`](experiments/p4-stage-driven-coordinator/report.md), run 2026-10-21 on pi `bdd9f03` with `MemoryStorage` and a fake clock, no Petrus code, no live model. Result `[E]`: 7 of 7 assertions plus one added case (a stage issued while the step callback holds the line), 3 of 3 runs, 83 checks per run, and the main agent reran it once more with exit 0. Observed: a host commit creates the conversation-owned coordinator and the step commit is its terminal commit (one `seq`); two racing stages create one coordinator; a stage during a reserved step sees `running` and the step's callback delivers it; a stage after the step sees `terminal` and creates the next one; a faulted coordinator is replaced by the next stage, duplicate or new; a firing's terminal commit stages its outcome and creates the coordinator in one `seq`, never `completing`; freeze then `Conversation.abort()` reaches a sleeping firing without advancing the clock, and a later stage returns `frozen` with no write; occurrence entries read in `seq` order and `snapshotAsOf` at an entry gives the marking of that step. D1 holds as written; the liveness test uses `Tx.task(id)` inside the commit (`src/types.ts:915`). Not run: kill points under the D1 shape, claims, folds, agent arcs, `restore`.
 
 ## 6 Open decisions for the Navigator
 
 Carried in the dossier's section 11 with a default for each: repository
 shape (Q1), storage per PR or per installation (Q2), one log with two record
 families (Q3), net DSL as code or data (Q4), which agent remembers the PR and
-what happens after close (Q5), probe p4 (Q6, now authorized).
+what happens after close (Q5). Q6 (probe p4) is answered and run. Open
+decision 11f (annotations as entries or as a `log` field) now has evidence for
+entries. Two wording changes for the dossier's second edition: 6d1a should say
+that a firing's abort invocation on a frozen instance receives `frozen` and
+writes nothing, so the instance rule wins without a second rule; and 6b2 can
+cite `Tx.task` as the liveness read.
 
 ## 7 Disposition
 
-Status: design recorded and reviewed; implementation not authorized. A later
-decision record would promote this design into a roadmap item or close it.
-The next evidence is probe p4.
+Status: design recorded and reviewed; D1 confirmed by probe p4 `[E]` under
+the toy shape; implementation not authorized. A later decision record would
+promote this design into a roadmap item or close it. The next evidence, if
+the design proceeds, is a kill-point run of the D1 shape on SQLite and the
+Navigator's answers to Q1 to Q5.
