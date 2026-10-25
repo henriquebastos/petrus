@@ -54,16 +54,16 @@ class WorldRun:
     replayed_marking: Marking
 
 
-def advance_until_rest(engine: Engine) -> tuple[DriveOutcome, int]:
+def advance_until_rest(engine: Engine, *, max_actions=MAX_ACTIONS) -> tuple[DriveOutcome, int]:
     firings = 0
     actions = 0
-    while actions < MAX_ACTIONS:
+    while actions < max_actions:
         outcome = engine.advance()
         firings += len(outcome.firings)
         if not outcome.ready:
             return outcome, firings
         actions += 1
-    raise RuntimeError(f"still ready after {MAX_ACTIONS} actions")
+    raise RuntimeError(f"still ready after {max_actions} actions")
 
 
 def run_simulation(built: BuiltNet, marking: Marking, *, instance: str = "s0-simulation") -> SimulationRun:
